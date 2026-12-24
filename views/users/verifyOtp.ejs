@@ -183,6 +183,7 @@
     </p>
 
     <form action="/verify-otp" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
       <input
         type="text"

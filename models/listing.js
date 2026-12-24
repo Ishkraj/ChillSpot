@@ -8,6 +8,12 @@ const listingSchema = new Schema(
       type: String,
     },
     description: String,
+    amenities: {type:String,trim:true,maxlength:2000},
+    houseRules: {type:String,trim:true,maxlength:2000},
+    cancellationPolicy: {type:String,trim:true,maxlength:2000},
+    bookingFence: {type:Number,default:0},
+    ragIndexDirty: {type:Boolean,default:true},
+    ragIndexedModel: String,
     images: [
       {
         url: String,
@@ -40,6 +46,7 @@ const listingSchema = new Schema(
     mapLink: String,
     country: String,
     category: String,
+    maxGuests: { type: Number, required: true, min: 1, max: 50, default: 4 },
     reviews: [
       {
         type: Schema.Types.ObjectId,
@@ -77,6 +84,12 @@ listingSchema.virtual("avgRating").get(function () {
 
 listingSchema.set("toJSON", { virtuals: true });
 listingSchema.set("toObject", { virtuals: true });
+
+listingSchema.index({ category: 1 });
+listingSchema.index({ owner: 1 });
+listingSchema.index({ country: 1 });
+listingSchema.index({ location: 1 });
+listingSchema.index({ title: "text", location: "text", country: "text", description: "text" });
 
 // 🧹 delete all reviews if listing deleted
 listingSchema.post("findOneAndDelete", async (listing) => {

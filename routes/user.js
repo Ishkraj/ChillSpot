@@ -5,7 +5,7 @@ const User = require("../models/user.js");
 const passport = require("passport");
 const wrapAsync = require("../utils/wrapAsync.js");
 
-const { saveRedirectUrl, isLoggedIn } = require("../middleware.js");
+const { saveRedirectUrl, isLoggedIn, validateCsrf, rateLimit } = require("../middleware.js");
 const userController = require("../controllers/user.js");
 
 
@@ -15,7 +15,7 @@ const userController = require("../controllers/user.js");
 router
   .route("/signup")
   .get(userController.renderSignupForm)
-  .post(wrapAsync(userController.signup));
+  .post(rateLimit({ windowMs: 10 * 60_000, max: 5 }), validateCsrf, wrapAsync(userController.signup));
 
 
 // ======================
@@ -24,7 +24,7 @@ router
 router
   .route("/verify-otp")
   .get(userController.renderOTP)
-  .post(wrapAsync(userController.verifyOTP));
+  .post(rateLimit({ windowMs: 10 * 60_000, max: 10 }), validateCsrf, wrapAsync(userController.verifyOTP));
 
 
 // ======================
@@ -34,6 +34,8 @@ router
   .route("/login")
   .get(userController.renderLoginForm)
   .post(
+    rateLimit({ windowMs: 10 * 60_000, max: 10 }),
+    validateCsrf,
     saveRedirectUrl,
     passport.authenticate("local", {
       failureRedirect: "/login",
@@ -46,7 +48,7 @@ router
 // ======================
 // LOGOUT
 // ======================
-router.get("/logout", userController.Logout);
+router.post("/logout", isLoggedIn, validateCsrf, userController.Logout);
 
 
 // ======================

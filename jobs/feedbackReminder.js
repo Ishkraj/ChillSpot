@@ -1,12 +1,18 @@
 const cron = require("node-cron");
 
 const Booking = require("../models/booking");
+const ReservationSlot = require("../models/reservationSlot");
 
 const {
   sendHostBehaviorFeedbackEmail,
   sendPropertyAccuracyFeedbackEmail
 } = require("../utils/sendEmail");
 
+
+
+
+// Release expired manual-approval holds so abandoned requests do not block dates.
+const {expirePendingBookings} = require("../services/bookingState");
 
 // ===============================
 // CHECK-IN / CHECK-OUT FEEDBACK
@@ -42,10 +48,11 @@ async function sendFeedbackReminders() {
         $lte: endOfToday
       },
 
-      // false OR field missing
-      hostBehaviorEmailSent: {
-        $ne: true
-      }
+      hostBehaviorEmailSent: { $ne: true },
+      $or: [
+        { hostBehaviorEmailClaimedAt: null },
+        { hostBehaviorEmailClaimedAt: { $lt: new Date(Date.now() - 15 * 60 * 1000) } }
+      ]
 
     })
       .populate("listing")
@@ -60,12 +67,19 @@ async function sendFeedbackReminders() {
 
     for (const booking of checkInBookings) {
 
+      const claimed = await Booking.findOneAndUpdate(
+        { _id: booking._id, hostBehaviorEmailSent: { $ne: true }, $or: [{ hostBehaviorEmailClaimedAt: null }, { hostBehaviorEmailClaimedAt: { $lt: new Date(Date.now() - 15 * 60 * 1000) } }] },
+        { $set: { hostBehaviorEmailClaimedAt: new Date() } },
+        { new: true }
+      );
+      if (!claimed) continue;
+
       if (!booking.user?.email || !booking.listing) {
 
         console.log(
           `⚠️ Missing user email or listing for booking ${booking._id}`
         );
-
+        await Booking.findByIdAndUpdate(booking._id, { $set: { hostBehaviorEmailClaimedAt: null } });
         continue;
       }
 
@@ -93,9 +107,7 @@ async function sendFeedbackReminders() {
       // Only mark as sent if email was successful
       if (emailSent) {
 
-        booking.hostBehaviorEmailSent = true;
-
-        await booking.save();
+        await Booking.findByIdAndUpdate(booking._id, { $set: { hostBehaviorEmailSent: true, hostBehaviorEmailClaimedAt: null } });
 
 
         console.log(
@@ -104,6 +116,7 @@ async function sendFeedbackReminders() {
 
       } else {
 
+        await Booking.findByIdAndUpdate(booking._id, { $set: { hostBehaviorEmailClaimedAt: null } });
         console.log(
           `❌ Host feedback email failed for booking ${booking._id}`
         );
@@ -124,10 +137,11 @@ async function sendFeedbackReminders() {
         $lte: endOfToday
       },
 
-      // false OR field missing
-      propertyAccuracyEmailSent: {
-        $ne: true
-      }
+      propertyAccuracyEmailSent: { $ne: true },
+      $or: [
+        { propertyAccuracyEmailClaimedAt: null },
+        { propertyAccuracyEmailClaimedAt: { $lt: new Date(Date.now() - 15 * 60 * 1000) } }
+      ]
 
     })
       .populate("listing")
@@ -142,12 +156,20 @@ async function sendFeedbackReminders() {
 
     for (const booking of checkOutBookings) {
 
+      const claimed = await Booking.findOneAndUpdate(
+        { _id: booking._id, propertyAccuracyEmailSent: { $ne: true }, $or: [{ propertyAccuracyEmailClaimedAt: null }, { propertyAccuracyEmailClaimedAt: { $lt: new Date(Date.now() - 15 * 60 * 1000) } }] },
+        { $set: { propertyAccuracyEmailClaimedAt: new Date() } },
+        { new: true }
+      );
+      if (!claimed) continue;
+
       if (!booking.user?.email || !booking.listing) {
 
         console.log(
           `⚠️ Missing user email or listing for booking ${booking._id}`
         );
 
+        await Booking.findByIdAndUpdate(booking._id, { $set: { propertyAccuracyEmailClaimedAt: null } });
         continue;
       }
 
@@ -175,9 +197,7 @@ async function sendFeedbackReminders() {
       // Only mark as sent if email was successful
       if (emailSent) {
 
-        booking.propertyAccuracyEmailSent = true;
-
-        await booking.save();
+        await Booking.findByIdAndUpdate(booking._id, { $set: { propertyAccuracyEmailSent: true, propertyAccuracyEmailClaimedAt: null } });
 
 
         console.log(
@@ -185,7 +205,7 @@ async function sendFeedbackReminders() {
         );
 
       } else {
-
+        await Booking.findByIdAndUpdate(booking._id, { $set: { propertyAccuracyEmailClaimedAt: null } });
         console.log(
           `❌ Property feedback email failed for booking ${booking._id}`
         );
@@ -212,6 +232,8 @@ async function sendFeedbackReminders() {
 // ==========================================
 // RUN EVERY DAY AT 9:00 AM
 // ==========================================
+cron.schedule("* * * * *", () => expirePendingBookings().catch((error) => console.error("Booking expiry error:", error.name)), {noOverlap:true});
+
 cron.schedule("0 9 * * *", () => {
 
   console.log(
@@ -224,5 +246,6 @@ cron.schedule("0 9 * * *", () => {
 
 
 module.exports = {
-  sendFeedbackReminders
+  sendFeedbackReminders,
+  expirePendingBookings
 };

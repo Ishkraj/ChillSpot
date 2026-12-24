@@ -79,24 +79,83 @@
   <div class="card mb-5 shadow-lg col-md-10 offset-md-1 border-0 rounded-4 overflow-hidden">
     <div class="row g-0">
       <div class="col-md-6">
-        <div id="carouselImages" class="carousel slide" data-bs-ride="carousel" data-bs-interval="4000">
-          <div class="carousel-inner">
-            <% listing.images.forEach((img, idx) => { %>
-              <div class="carousel-item <%= idx === 0 ? 'active' : '' %>">
-                <img src="<%= img.url %>" class="d-block w-100" alt="listing image"
-                  style="object-fit: cover; max-height: 400px;" />
-              </div>
-            <% }) %>
+        <div class="listing-gallery">
+          <div
+            id="carouselImages"
+            class="carousel slide"
+            data-bs-interval="4000"
+          >
+            <div class="carousel-inner listing-main-image">
+              <% if (listing.images && listing.images.length > 0) { %>
+                <% listing.images.forEach((img, idx) => { %>
+                  <div class="carousel-item <%= idx === 0 ? 'active' : '' %>">
+                    <img
+                      src="<%= img.url %>"
+                      class="d-block w-100"
+                      alt="<%= listing.title %> image <%= idx + 1 %>"
+                    />
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="carousel-item active">
+                  <div class="listing-image-placeholder">
+                    <i class="bi bi-image"></i>
+                    <span>No image available</span>
+                  </div>
+                </div>
+              <% } %>
+            </div>
+
+            <% if (listing.images && listing.images.length > 1) { %>
+              <button
+                class="carousel-control-prev"
+                type="button"
+                data-bs-target="#carouselImages"
+                data-bs-slide="prev"
+                aria-label="Previous image"
+              >
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+              </button>
+
+              <button
+                class="carousel-control-next"
+                type="button"
+                data-bs-target="#carouselImages"
+                data-bs-slide="next"
+                aria-label="Next image"
+              >
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+              </button>
+            <% } %>
           </div>
-          <% if (listing.images.length > 1) { %>
-            <button class="carousel-control-prev" type="button" data-bs-target="#carouselImages" data-bs-slide="prev">
-              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-              <span class="visually-hidden">Previous</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#carouselImages" data-bs-slide="next">
-              <span class="carousel-control-next-icon" aria-hidden="true"></span>
-              <span class="visually-hidden">Next</span>
-            </button>
+
+          <% if (listing.images && listing.images.length > 1) { %>
+            <div class="listing-thumbnails" aria-label="Listing image thumbnails">
+              <% listing.images.slice(0, listing.images.length > 4 ? 3 : 4).forEach((img, idx) => { %>
+                <button
+                  type="button"
+                  class="listing-thumbnail <%= idx === 0 ? 'active' : '' %>"
+                  data-bs-target="#carouselImages"
+                  data-bs-slide-to="<%= idx %>"
+                  aria-label="Show image <%= idx + 1 %>"
+                >
+                  <img src="<%= img.url %>" alt="" loading="lazy" />
+                </button>
+              <% }) %>
+
+              <% if (listing.images.length > 4) { %>
+                <button
+                  type="button"
+                  class="listing-thumbnail listing-more-images"
+                  data-bs-target="#carouselImages"
+                  data-bs-slide-to="3"
+                  aria-label="Show more images"
+                >
+                  <img src="<%= listing.images[3].url %>" alt="" loading="lazy" />
+                  <span>+<%= listing.images.length - 3 %></span>
+                </button>
+              <% } %>
+            </div>
           <% } %>
         </div>
       </div>
@@ -109,6 +168,9 @@
             <%= listing.owner ? listing.owner.username : 'Unknown' %>
           </p>
           <p class="card-text mb-3 fs-6 text-dark" style="min-height: 60px;"><%= listing.description %></p>
+<a class="btn btn-outline-dark my-2" href="/assistant?listingId=<%= listing._id %>">Ask AI about this property</a>
+<% for (const [label,key] of [['Amenities','amenities'],['House rules','houseRules'],['Cancellation policy','cancellationPolicy']]) { if(listing[key]) { %><h6 class="mt-2"><%= label %></h6><p style="white-space:pre-wrap"><%= listing[key] %></p><% }} %>
+
           
           <p class="h4 text-primary fw-bold mb-3">
             <% if (listing.pricingType === 'Monthly') { %>
@@ -145,16 +207,19 @@
               action="/listings/<%= listing._id %>/bookings"
               method="POST"
             >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           
               <div class="row g-2 mb-3">
           
                 <div class="col-6">
                   <label class="form-label small text-muted fw-bold mb-1">CHECK-IN</label>
                   <input
-                    type="date"
+                    type="text"
+                    id="checkIn"
                     name="checkIn"
                     class="form-control"
-                    style="border: 1px solid #ced4da; border-radius: 0.5rem;"
+                    placeholder="Select check-in"
+                    autocomplete="off"
                     required
                   >
                 </div>
@@ -162,16 +227,25 @@
                 <div class="col-6">
                   <label class="form-label small text-muted fw-bold mb-1">CHECK-OUT</label>
                   <input
-                    type="date"
+                    type="text"
+                    id="checkOut"
                     name="checkOut"
                     class="form-control"
-                    style="border: 1px solid #ced4da; border-radius: 0.5rem;"
+                    placeholder="Select check-out"
+                    autocomplete="off"
                     required
                   >
                 </div>
           
               </div>
-          
+
+              <div class="calendar-legend mb-3">
+                <span><i class="legend-dot available"></i> Available</span>
+                <span><i class="legend-dot pending"></i> Pending</span>
+                <span><i class="legend-dot blocked"></i> Booked</span>
+              </div>
+
+                        
               <div class="mb-3">
                 <label class="form-label small text-muted fw-bold mb-1">GUESTS</label>
                 <select
@@ -215,6 +289,7 @@
     <div class="d-flex justify-content-between col-md-10 offset-md-1 mb-4">
       <a class="btn btn-dark px-4 py-2 rounded-pill fw-bold" href="/listings/<%= listing._id %>/edit">Edit</a>
       <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-outline-danger px-4 py-2 rounded-pill fw-bold">Delete</button>
       </form>
     </div>
@@ -279,6 +354,7 @@
     <hr />
     <h4 class="mb-4 fw-semibold">Leave a Review</h4>
     <form action="/listings/<%= listing.id %>/reviews" method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="mb-4">
         <label class="form-label fw-medium">Rating</label>
         <fieldset class="starability-slot">
@@ -343,6 +419,7 @@
                     method="POST"
                     action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE"
                   >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <button class="btn btn-outline-danger btn-sm px-3 rounded-pill fw-bold">
                       Delete
                     </button>
@@ -387,57 +464,258 @@
   }
 </script>
 <script>
-  document.addEventListener("DOMContentLoaded", function() {
-    const checkInInput = document.querySelector('input[name="checkIn"]');
-    const checkOutInput = document.querySelector('input[name="checkOut"]');
-    const totalDisplay = document.querySelector('.d-flex.justify-content-between strong');
+  document.addEventListener("DOMContentLoaded", async function () {
+    const checkInInput = document.getElementById("checkIn");
+    const checkOutInput = document.getElementById("checkOut");
+    const totalDisplay = document.querySelector(
+      ".d-flex.justify-content-between strong"
+    );
 
-    // Backend se price data JS mein le rahe hain
-    const pricingType = "<%= listing.pricingType %>";
+    const listingId = "<%= listing._id %>";
+    const pricingType = "<%= listing.pricingType || 'Daily' %>";
     const dailyPrice = Number("<%= listing.price || 0 %>");
     const monthlyPrice = Number("<%= listing.monthlyPrice || 0 %>");
 
-    function calculateTotal() {
-      if (!checkInInput.value || !checkOutInput.value) return;
+    let blockedDates = [];
+    let pendingDates = [];
+    let unavailableDates = [];
 
-      const start = new Date(checkInInput.value);
-      const end = new Date(checkOutInput.value);
-      const timeDiff = end.getTime() - start.getTime();
-      
-      // Calculate total days
-      const days = Math.ceil(timeDiff / (1000 * 3600 * 24));
+    function formatLocalDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function dateFromString(value) {
+      const [year, month, day] = value.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function rangeIsAvailable(checkIn, checkOut) {
+      if (!checkIn || !checkOut) return false;
+
+      const start = dateFromString(checkIn);
+      const end = dateFromString(checkOut);
+
+      if (end <= start) return false;
+
+      // Checkout date itself is not part of the stay.
+      const cursor = new Date(start);
+
+      while (cursor < end) {
+        const date = formatLocalDate(cursor);
+
+        if (unavailableDates.includes(date)) {
+          return false;
+        }
+
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      return true;
+    }
+
+    try {
+      const response = await fetch(`/listings/${listingId}/availability`);
+
+      if (!response.ok) {
+        throw new Error("Availability request failed");
+      }
+
+      const data = await response.json();
+
+      blockedDates = data.blocked || [];
+      pendingDates = data.pending || [];
+      console.log("ChillSpot availability:", { blockedDates, pendingDates });
+      unavailableDates = [
+        ...new Set([...blockedDates, ...pendingDates])
+      ];
+    } catch (error) {
+      console.error("Availability fetch failed:", error);
+    }
+
+    const commonConfig = {
+      dateFormat: "Y-m-d",
+      minDate: "today",
+      disableMobile: true,
+
+      onDayCreate: function (_dObj, _dStr, _fp, dayElem) {
+        const date = formatLocalDate(dayElem.dateObj);
+
+        // Add both classes AND inline styles. Inline styles make the
+        // availability visible even if Flatpickr/Bootstrap CSS overrides
+        // the calendar day background.
+        if (blockedDates.includes(date)) {
+          dayElem.classList.add("date-blocked");
+          dayElem.style.setProperty("background-color", "#f8d7da", "important");
+          dayElem.style.setProperty("color", "#842029", "important");
+          dayElem.style.setProperty("border-color", "#f1aeb5", "important");
+        } else if (pendingDates.includes(date)) {
+          dayElem.classList.add("date-pending");
+          dayElem.style.setProperty("background-color", "#fff3cd", "important");
+          dayElem.style.setProperty("color", "#856404", "important");
+          dayElem.style.setProperty("border-color", "#ffe69c", "important");
+        } else {
+          dayElem.classList.add("date-available");
+          dayElem.style.setProperty("background-color", "#e8f5e9", "important");
+          dayElem.style.setProperty("color", "#2e7d32", "important");
+          dayElem.style.setProperty("border-color", "#c8e6c9", "important");
+        }
+      }
+    };
+
+    const checkInPicker = flatpickr(checkInInput, {
+      ...commonConfig,
+
+      // Pending and confirmed dates cannot be selected as check-in.
+      disable: unavailableDates,
+
+      onChange: function () {
+        if (checkOutInput.value) {
+          checkOutPicker.set(
+            "minDate",
+            checkInInput.value
+          );
+        }
+
+        calculateTotal();
+      }
+    });
+
+    const checkOutPicker = flatpickr(checkOutInput, {
+      ...commonConfig,
+
+      // Checkout can fall on the day another booking starts.
+      // Range validation below prevents occupying that date.
+      disable: [],
+
+      onChange: function () {
+        if (
+          checkInInput.value &&
+          checkOutInput.value &&
+          !rangeIsAvailable(
+            checkInInput.value,
+            checkOutInput.value
+          )
+        ) {
+          alert(
+            "Some dates in this stay are already booked or pending. Please choose another date range."
+          );
+
+          checkOutPicker.clear();
+          totalDisplay.innerText =
+            "Calculated after selection";
+
+          return;
+        }
+
+        calculateTotal();
+      }
+    });
+
+    function calculateTotal() {
+      if (!checkInInput.value || !checkOutInput.value) {
+        totalDisplay.innerText =
+          "Calculated after selection";
+        totalDisplay.classList.remove("text-danger");
+        return;
+      }
+
+      if (
+        !rangeIsAvailable(
+          checkInInput.value,
+          checkOutInput.value
+        )
+      ) {
+        totalDisplay.innerText = "Dates unavailable";
+        totalDisplay.classList.add("text-danger");
+        return;
+      }
+
+      const start = dateFromString(checkInInput.value);
+      const end = dateFromString(checkOutInput.value);
+
+      const days = Math.round(
+        (end.getTime() - start.getTime()) /
+        (1000 * 60 * 60 * 24)
+      );
 
       if (days <= 0) {
         totalDisplay.innerText = "Invalid Dates";
         totalDisplay.classList.add("text-danger");
         return;
       }
-      
+
       totalDisplay.classList.remove("text-danger");
+
       let totalAmount = 0;
 
-      // 🔥 THE SMART ALGORITHM
-      if (pricingType === 'Monthly') {
-        let months = Math.ceil(days / 30);
-        totalAmount = months * monthlyPrice;
-      } 
-      else if (pricingType === 'Both') {
-        if (days >= 30) {
-          let months = Math.floor(days / 30);
-          let extraDays = days % 30;
-          totalAmount = (months * monthlyPrice) + (extraDays * dailyPrice);
-        } else {
-          totalAmount = days * dailyPrice;
-        }
-      } 
-      else {
+      if (pricingType === "Monthly") {
+        totalAmount =
+          Math.ceil(days / 30) * monthlyPrice;
+      } else if (pricingType === "Both") {
+        const months = Math.floor(days / 30);
+        const extraDays = days % 30;
+
+        totalAmount =
+          months * monthlyPrice +
+          extraDays * dailyPrice;
+      } else {
         totalAmount = days * dailyPrice;
       }
 
-      totalDisplay.innerText = "₹ " + totalAmount.toLocaleString();
+      totalDisplay.innerText =
+        "₹ " + totalAmount.toLocaleString("en-IN");
     }
 
-    checkInInput.addEventListener("change", calculateTotal);
-    checkOutInput.addEventListener("change", calculateTotal);
+    // Keep thumbnail highlight synced with the main carousel.
+    const carousel =
+      document.getElementById("carouselImages");
+
+    const thumbnails =
+      document.querySelectorAll(".listing-thumbnail");
+
+    if (carousel && thumbnails.length) {
+      carousel.addEventListener(
+        "slid.bs.carousel",
+        function (event) {
+          thumbnails.forEach((thumb) =>
+            thumb.classList.remove("active")
+          );
+
+          const activeThumb = document.querySelector(
+            `.listing-thumbnail[data-bs-slide-to="${event.to}"]`
+          );
+
+          if (activeThumb) {
+            activeThumb.classList.add("active");
+          }
+        }
+      );
+    }
+
+    // Frontend availability is only UX. Backend remains authoritative.
+    const bookingForm = checkInInput.closest("form");
+
+    if (bookingForm) {
+      bookingForm.addEventListener(
+        "submit",
+        function (event) {
+          if (
+            !rangeIsAvailable(
+              checkInInput.value,
+              checkOutInput.value
+            )
+          ) {
+            event.preventDefault();
+
+            alert(
+              "Selected dates are unavailable. Please choose another date range."
+            );
+          }
+        }
+      );
+    }
   });
 </script>

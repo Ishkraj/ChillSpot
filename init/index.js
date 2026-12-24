@@ -138,8 +138,7 @@ async function seedDB() {
     await mongoose.connect(dbUrl);
     console.log("✅ MongoDB connected");
 
-    await Listing.deleteMany({});
-    console.log("🗑 Old listings removed");
+    if (process.env.ALLOW_SAMPLE_SEED !== "true" || await Listing.exists({})) throw new Error("Sample seed requires ALLOW_SAMPLE_SEED=true and an empty database");
 
     await Listing.insertMany(sampleListings);
     console.log("🔥 New listings inserted successfully");

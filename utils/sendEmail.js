@@ -1,10 +1,14 @@
 require("dotenv").config();
 const nodemailer = require("nodemailer");
 
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+function safeUrl(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?escapeHtml(u.href):"";}catch{return "";}}
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
   port: Number(process.env.EMAIL_PORT),
-  secure: false,
+  secure: Number(process.env.EMAIL_PORT) === 465,
+  connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 45000,
+  requireTLS: Number(process.env.EMAIL_PORT) !== 465,
   auth: {
     user: process.env.EMAIL_ADMIN,
     pass: process.env.EMAIL_PASS
@@ -30,7 +34,8 @@ module.exports.sendOTP = async (email, otp) => {
 
     console.log("✅ OTP Email sent successfully");
   } catch (error) {
-    console.log("❌ Error sending OTP Email:", error);
+    console.error("Email failure:", error.code || error.name);
+    throw error;
   }
 };
 
@@ -50,8 +55,7 @@ module.exports.sendNewBookingEmailToHost = async (data) => {
     } = data;
 
     if (!hostEmail) {
-      console.log("❌ Host email missing");
-      return;
+      throw new Error("Host email missing");
     }
 
     const inDate = checkIn
@@ -70,8 +74,8 @@ module.exports.sendNewBookingEmailToHost = async (data) => {
         <div style="font-family: Arial, sans-serif; color: #333;">
           <h2>New Booking Request</h2>
 
-          <p><b>Listing:</b> ${listingTitle}</p>
-          <p><b>Guest:</b> ${guestName}</p>
+          <p><b>Listing:</b> ${escapeHtml(listingTitle)}</p>
+          <p><b>Guest:</b> ${escapeHtml(guestName)}</p>
           <p><b>Check-in:</b> ${inDate}</p>
           <p><b>Check-out:</b> ${outDate}</p>
           <p><b>Guests:</b> ${guests}</p>
@@ -104,7 +108,8 @@ module.exports.sendNewBookingEmailToHost = async (data) => {
     console.log("✅ Host email sent successfully");
 
   } catch (error) {
-    console.log("❌ Error sending Host Email:", error);
+    console.error("Email failure:", error.code || error.name);
+    throw error;
   }
 };
 
@@ -131,23 +136,23 @@ module.exports.sendBookingConfirmedEmail = async (data) => {
 
           <h2>Booking Confirmed 🎉</h2>
 
-          <p>Hello <b>${data.guestName}</b>,</p>
+          <p>Hello <b>${escapeHtml(data.guestName)}</b>,</p>
 
           <p>
-            <b>${data.listingTitle}</b>
+            <b>${escapeHtml(data.listingTitle)}</b>
           </p>
 
           <p>
-            Address: ${data.address}
+            Address: ${escapeHtml(data.address)}
           </p>
 
           ${
-            data.mapLink
+            safeUrl(data.mapLink)
               ? `
                 <p>
                   <strong>Exact Location Link:</strong><br/>
                   <a
-                    href="${data.mapLink}"
+                    href="${safeUrl(data.mapLink)}"
                     target="_blank"
                     style="
                       color: #007bff;
@@ -170,7 +175,7 @@ module.exports.sendBookingConfirmedEmail = async (data) => {
           </p>
 
           <p>
-            <b>Total Amount: ₹${data.totalPrice}</b>
+            <b>Total Amount: ₹${escapeHtml(data.totalPrice)}</b>
           </p>
 
           <div
@@ -201,7 +206,8 @@ module.exports.sendBookingConfirmedEmail = async (data) => {
     console.log("✅ Guest confirmation email sent successfully");
 
   } catch (error) {
-    console.log("❌ Error sending Confirmation Email:", error);
+    console.error("Email failure:", error.code || error.name);
+    throw error;
   }
 };
 
@@ -221,11 +227,11 @@ module.exports.sendBookingRejectedEmail = async (data) => {
           <h2>Booking Rejected</h2>
 
           <p>
-            Hello <b>${data.guestName}</b>,
+            Hello <b>${escapeHtml(data.guestName)}</b>,
           </p>
 
           <p>
-            <b>${data.listingTitle}</b>
+            <b>${escapeHtml(data.listingTitle)}</b>
           </p>
 
           <p>
@@ -249,7 +255,8 @@ module.exports.sendBookingRejectedEmail = async (data) => {
     console.log("✅ Guest rejection email sent successfully");
 
   } catch (error) {
-    console.log("❌ Error sending Rejection Email:", error);
+    console.error("Email failure:", error.code || error.name);
+    throw error;
   }
 };
 
@@ -275,12 +282,12 @@ module.exports.sendHostBehaviorFeedbackEmail = async (data) => {
           <h2>🤝 How was your host experience?</h2>
 
           <p>
-            Hello <b>${data.guestName}</b>,
+            Hello <b>${escapeHtml(data.guestName)}</b>,
           </p>
 
           <p>
             Your stay at
-            <strong>${data.listingTitle}</strong>
+            <strong>${escapeHtml(data.listingTitle)}</strong>
             starts today.
           </p>
 
@@ -372,12 +379,12 @@ module.exports.sendPropertyAccuracyFeedbackEmail = async (data) => {
           <h2>🏡 How accurate was your stay?</h2>
 
           <p>
-            Hello <b>${data.guestName}</b>,
+            Hello <b>${escapeHtml(data.guestName)}</b>,
           </p>
 
           <p>
             We hope you had a great stay at
-            <strong>${data.listingTitle}</strong>.
+            <strong>${escapeHtml(data.listingTitle)}</strong>.
           </p>
 
           <p>
@@ -459,3 +466,4 @@ module.exports.sendPropertyAccuracyFeedbackEmail = async (data) => {
     return false;
   }
 };
+module.exports.sendBookingExpiredEmail = async data => transporter.sendMail({from:`"ChillSpot" <${process.env.EMAIL_USER}>`,to:data.guestEmail,subject:"Booking request expired",text:`Your request for ${data.listingTitle} expired before the host responded. Please select new dates or try again.`});

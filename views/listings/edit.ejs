@@ -12,6 +12,11 @@
         novalidate
         id="editListingForm"
       >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<div class="mb-3"><label class="form-label" for="amenities">Amenities (optional, used by AI)</label><textarea id="amenities" name="listing[amenities]" maxlength="2000" class="form-control" rows="2"><%= listing.amenities || "" %></textarea></div>
+<div class="mb-3"><label class="form-label" for="houseRules">House rules (optional, used by AI)</label><textarea id="houseRules" name="listing[houseRules]" maxlength="2000" class="form-control" rows="2"><%= listing.houseRules || "" %></textarea></div>
+<div class="mb-3"><label class="form-label" for="cancellationPolicy">Cancellation policy (optional, used by AI)</label><textarea id="cancellationPolicy" name="listing[cancellationPolicy]" maxlength="2000" class="form-control" rows="2"><%= listing.cancellationPolicy || "" %></textarea></div>
+
 
         <div class="mb-3">
           <label class="form-label">Title</label>
@@ -64,6 +69,12 @@
             <div class="invalid-feedback">Monthly rent is required</div>
           </div>
         </div>
+        <div class="mb-3">
+          <label class="form-label">Maximum Guests</label>
+          <input name="listing[maxGuests]" type="number" min="1" max="50" class="form-control" value="<%= listing.maxGuests || 4 %>" required />
+          <div class="invalid-feedback">Maximum guests must be between 1 and 50</div>
+        </div>
+
         <div class="card mb-4 mt-2 border-0 bg-light">
           <div class="card-body">
             <div class="form-check form-switch fs-5">

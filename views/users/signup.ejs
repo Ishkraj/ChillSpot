@@ -187,6 +187,7 @@ body.dark-mode .valid-feedback {
 <div class="signup-wrapper">
   <h1>Sign Up </h1>
   <form action="/signup" method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="mb-3">
       <label for="username" class="form-label">Username</label>
       <input

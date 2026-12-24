@@ -1,0 +1,42 @@
+<% layout('/layouts/boilerplate') %>
+<link rel="stylesheet" href="/css/assistant.css?v=2">
+<section class="ai-shell" aria-label="ChillSpot AI assistant">
+  <header class="ai-header">
+    <div class="ai-brand"><span class="ai-logo" aria-hidden="true">✦</span><div><h1>ChillSpot AI</h1><p>Your personal stay finder</p></div></div>
+    <button type="button" class="ai-outline" id="ai-reset"><i class="bi bi-plus-lg"></i> New chat</button>
+  </header>
+  <form id="ai-form" class="ai-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="listingId" value="<%= listingId %>">
+    <details class="ai-filters" id="ai-filters">
+      <summary><i class="bi bi-sliders"></i> Trip filters <span id="ai-filter-summary">Optional</span></summary>
+      <div class="ai-fields">
+        <label>Location<input name="location" maxlength="100" placeholder="e.g. Rishikesh"></label>
+        <label>Max ₹ / night<input name="budget" type="number" min="1" max="100000000" placeholder="5000"></label>
+        <label>Guests<input name="guests" type="number" min="1" max="50" placeholder="2"></label>
+        <label>Check-in<input name="checkIn" type="date"></label>
+        <label>Check-out<input name="checkOut" type="date"></label>
+        <button type="button" id="ai-clear" class="ai-outline">Clear filters</button>
+      </div>
+    </details>
+    <% if (listingId) { %><div class="ai-scope">Searching this property only · <a href="/assistant">Search all properties</a></div><% } %>
+    <div id="ai-thread" class="ai-thread" role="log" aria-live="polite" aria-label="Conversation" tabindex="0">
+      <div id="ai-welcome" class="ai-welcome">
+        <div class="ai-welcome-icon">✦</div><h2>Where would you like to unwind?</h2>
+        <p>Discover stays, compare amenities and check availability using real ChillSpot listings.</p>
+        <div class="ai-suggestions">
+          <button type="button" data-question="Suggest peaceful stays surrounded by nature."><i class="bi bi-tree"></i> Peaceful escapes</button>
+          <button type="button" data-question="Find stays with a private jacuzzi."><i class="bi bi-water"></i> A little luxury</button>
+          <button type="button" data-question="Which properties explicitly allow pets?"><i class="bi bi-heart"></i> Pet-friendly stays</button>
+          <button type="button" data-question="Compare scenic riverside stays."><i class="bi bi-sun"></i> Riverside retreats</button>
+        </div>
+      </div>
+    </div>
+    <div class="ai-composer">
+      <div id="ai-status" role="status" class="ai-status"></div>
+      <div class="ai-input-wrap"><textarea id="ai-question" name="question" rows="1" minlength="3" maxlength="1000" required placeholder="Ask about your next stay…" aria-label="Your question"></textarea><button id="ai-send" type="submit" aria-label="Send question"><i class="bi bi-arrow-up"></i></button></div>
+      <p class="ai-note">AI can make mistakes. Verify details on the property page. Availability is not a reservation.</p>
+    </div>
+  </form>
+</section>
+<script src="/js/assistant.js?v=2" defer></script>

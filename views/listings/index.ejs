@@ -345,6 +345,26 @@
   
   </div>
   
+
+<% if (pagination && pagination.totalPages > 1) { %>
+  <nav class="d-flex justify-content-center mt-5 mb-4" aria-label="Listings pagination">
+    <ul class="pagination flex-wrap justify-content-center">
+      <% const makePageUrl = (pageNumber) => { const params = new URLSearchParams(pagination.query || {}); params.set('page', pageNumber); params.set('limit', pagination.limit); return pagination.baseUrl + '?' + params.toString(); }; %>
+      <li class="page-item <%= pagination.page <= 1 ? 'disabled' : '' %>">
+        <a class="page-link" href="<%= pagination.page <= 1 ? '#' : makePageUrl(pagination.page - 1) %>">Previous</a>
+      </li>
+      <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+        <li class="page-item <%= p === pagination.page ? 'active' : '' %>">
+          <a class="page-link" href="<%= makePageUrl(p) %>"><%= p %></a>
+        </li>
+      <% } %>
+      <li class="page-item <%= pagination.page >= pagination.totalPages ? 'disabled' : '' %>">
+        <a class="page-link" href="<%= pagination.page >= pagination.totalPages ? '#' : makePageUrl(pagination.page + 1) %>">Next</a>
+      </li>
+    </ul>
+  </nav>
+<% } %>
+
   <script>
     const toggle = document.getElementById("flexSwitchCheckDefault");
   

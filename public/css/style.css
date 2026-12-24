@@ -1886,3 +1886,207 @@ background: #2a2f3d;
 }
 
 
+
+
+/* =========================================================
+   LISTING DETAIL - IMAGE GALLERY
+========================================================= */
+
+.listing-gallery {
+  width: 100%;
+  background: #fff;
+}
+
+.listing-main-image {
+  height: 400px;
+  background: #f5f5f5;
+}
+
+.listing-main-image .carousel-item,
+.listing-main-image .carousel-item img {
+  height: 400px;
+}
+
+.listing-main-image .carousel-item img {
+  width: 100%;
+  object-fit: cover;
+}
+
+.listing-image-placeholder {
+  height: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #999;
+  font-size: 1rem;
+}
+
+.listing-image-placeholder i {
+  font-size: 3rem;
+}
+
+.listing-thumbnails {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+  padding: 0 2px;
+}
+
+.listing-thumbnail {
+  position: relative;
+  height: 78px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f3f3f3;
+  cursor: pointer;
+}
+
+.listing-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.listing-thumbnail.active {
+  border-color: #ff385c;
+}
+
+.listing-thumbnail:hover {
+  border-color: #ff8aa0;
+}
+
+.listing-more-images::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.listing-more-images span {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* =========================================================
+   BOOKING CALENDAR - AVAILABLE / PENDING / BOOKED
+========================================================= */
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #666;
+}
+
+.calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.legend-dot.available {
+  background: #2e7d32;
+}
+
+.legend-dot.pending {
+  background: #f0ad00;
+}
+
+.legend-dot.blocked {
+  background: #dc3545;
+}
+
+.flatpickr-calendar {
+  z-index: 1100 !important;
+}
+
+.flatpickr-day.date-available {
+  background: #e8f5e9 !important;
+  color: #2e7d32 !important;
+  border-color: #c8e6c9 !important;
+}
+
+.flatpickr-day.date-available:hover {
+  background: #c8e6c9 !important;
+}
+
+.flatpickr-day.date-pending {
+  background: #fff3cd !important;
+  color: #856404 !important;
+  border-color: #ffe69c !important;
+  cursor: not-allowed !important;
+}
+
+.flatpickr-day.date-blocked {
+  background: #f8d7da !important;
+  color: #842029 !important;
+  border-color: #f1aeb5 !important;
+  cursor: not-allowed !important;
+}
+
+/* Keep booked dates visibly red even though Flatpickr disables them. */
+.flatpickr-day.flatpickr-disabled.date-blocked,
+.flatpickr-day.flatpickr-disabled.date-pending {
+  opacity: 1 !important;
+}
+
+/* Disabled days normally get a muted Flatpickr background. Keep the
+   availability colors visible even when the day is disabled. */
+.flatpickr-day.flatpickr-disabled.date-blocked {
+  background: #f8d7da !important;
+  color: #842029 !important;
+  border-color: #f1aeb5 !important;
+}
+
+.flatpickr-day.flatpickr-disabled.date-pending {
+  background: #fff3cd !important;
+  color: #856404 !important;
+  border-color: #ffe69c !important;
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+  background: #ff385c !important;
+  border-color: #ff385c !important;
+  color: #fff !important;
+}
+
+@media (max-width: 768px) {
+  .listing-main-image,
+  .listing-main-image .carousel-item,
+  .listing-main-image .carousel-item img,
+  .listing-image-placeholder {
+    height: 300px;
+  }
+
+  .listing-thumbnail {
+    height: 62px;
+  }
+
+  .listing-thumbnails {
+    gap: 6px;
+  }
+}

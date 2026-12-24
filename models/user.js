@@ -6,7 +6,9 @@ const userSchema = new Schema({
     email:{
         type: String,
         required: true,
-        unique:true
+        unique:true,
+        lowercase: true,
+        trim: true
     },
 
     isVerified: {
@@ -14,7 +16,7 @@ const userSchema = new Schema({
         default: false
       },
     
-      otp: String,
+      otpHash: String,
       otpExpires: Date,
     
     isHost: {

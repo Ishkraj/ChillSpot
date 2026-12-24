@@ -11,7 +11,7 @@
 
   <hr>
 
-  <h4><%= b.listing.title %></h4>
+  <h4><%= b.listing?.title || "Removed listing" %></h4>
 
   <p>
     <strong>Dates:</strong>
@@ -28,6 +28,8 @@
       ⏳ Pending
     <% } else if (b.status === "confirmed") { %>
       ✅ Confirmed
+    <% } else if (b.status === "expired") { %>
+      ⌛ Expired
     <% } else { %>
       ❌ Rejected
     <% } %>
@@ -63,6 +65,7 @@
         action="/bookings/<%= b._id %>/host-feedback"
         method="POST"
       >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
         <label class="form-label">
           <strong>Rating</strong>
@@ -138,6 +141,7 @@
         action="/bookings/<%= b._id %>/property-feedback"
         method="POST"
       >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
         <label class="form-label">
           <strong>Rating</strong>
@@ -186,3 +190,14 @@
   <% } %>
 
 <% }) %>
+<% if (pagination && pagination.totalPages > 1) { %>
+  <nav class="d-flex justify-content-center mt-4 mb-4" aria-label="Bookings pagination">
+    <ul class="pagination">
+      <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+        <li class="page-item <%= p === pagination.page ? 'active' : '' %>">
+          <a class="page-link" href="<%= pagination.baseUrl %>?page=<%= p %>&limit=<%= pagination.limit %>"><%= p %></a>
+        </li>
+      <% } %>
+    </ul>
+  </nav>
+<% } %>

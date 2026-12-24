@@ -1,0 +1,18 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ejs=require('ejs');
+const {parseDateOnly,getBookingDays,calculateTotalPrice}=require('../utils/booking');
+const {chunks,cosine,fingerprint,filters}=require('../services/rag');
+const {active,overdue}=require('../services/bookingState');
+const {listingSchema,reviewSchema,feedbackSchema}=require('../schema');
+const {validateCsrf}=require('../middleware');
+test('strict dates and checkout-exclusive nights',()=>{assert.equal(parseDateOnly('2026-02-30'),null);assert.equal(parseDateOnly('2026-12-24T01:00:00Z'),null);assert.equal(getBookingDays(parseDateOnly('2027-01-10'),parseDateOnly('2027-01-15')).length,5);});
+test('hybrid and monthly pricing',()=>{assert.equal(calculateTotalPrice({pricingType:'Both',dailyPrice:100,monthlyPrice:2000,days:35}),2500);assert.equal(calculateTotalPrice({pricingType:'Monthly',monthlyPrice:2000,days:31}),4000);assert.throws(()=>calculateTotalPrice({pricingType:'Daily',dailyPrice:0,days:1}));});
+test('chunking includes rules, avoids private data, and content changes alter version',()=>{const l={title:'Villa',description:'a'.repeat(1500),houseRules:'No pets',mapLink:'private-map',owner:'private-owner'};const c=chunks(l);assert.equal(c.length,3);assert.ok(c.some(x=>x.includes('No pets')));assert.ok(!c.join().includes('private'));assert.notEqual(fingerprint(c),fingerprint(chunks({...l,houseRules:'Pets allowed'})));});
+test('cosine and structured filters',()=>{assert.equal(cosine([1,0],[1,0]),1);assert.equal(cosine([1,0],[0,1]),0);assert.equal(cosine([0,0],[1,0]),-1);assert.equal(filters({location:'a.*',guests:2,budget:3000}).location.$regex,'a\\.\\*');assert.equal(filters({budget:3000}).price.$lte,3000);});
+test('deadline filters are complementary for explicit timestamp',()=>{const now=new Date();assert.equal(active(now).$or[0].pendingExpiresAt.$gt,now);assert.equal(overdue(now).$or[0].pendingExpiresAt.$lte,now);});
+test('form schemas accept CSRF alongside valid fields',()=>{const _csrf='a'.repeat(64);assert.equal(listingSchema.validate({_csrf,listing:{title:'Example Villa',description:'This is a complete description',pricingType:'Daily',price:1000,location:'Goa',mapLink:'https://example.com',country:'India',category:'Villa',maxGuests:4,houseRules:'No pets'}}).error,undefined);assert.equal(reviewSchema.validate({_csrf,review:{rating:4,comment:'Good'}}).error,undefined);assert.equal(feedbackSchema.validate({_csrf,rating:5,comment:''}).error,undefined);});
+test('CSRF rejects non-string token and permits equal valid token',()=>{let status,passed=false;const res={status(n){status=n;return this},render(){}};validateCsrf({method:'POST',session:{csrfToken:'a'.repeat(64)},body:{_csrf:['a']}},res,()=>{passed=true});assert.equal(status,403);assert.equal(passed,false);validateCsrf({method:'POST',session:{csrfToken:'a'.repeat(64)},body:{_csrf:'a'.repeat(64)}},res,()=>{passed=true});assert.equal(passed,true);});
+test('all EJS templates compile',()=>{function walk(dir){for(const file of fs.readdirSync(dir)){const p=path.join(dir,file);if(fs.statSync(p).isDirectory())walk(p);else if(p.endsWith('.ejs'))ejs.compile(fs.readFileSync(p,'utf8'),{filename:p});}}walk(path.join(__dirname,'../views'));});
